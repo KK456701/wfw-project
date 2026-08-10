@@ -1,1 +1,3 @@
 com.shanyan.common.aspect.WebLogAspect
+com.shanyan.common.exception.GlobalExceptionHandler
+com.shanyan.common.config.JwtSecretConfiguration

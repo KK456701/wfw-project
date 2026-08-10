@@ -2,6 +2,8 @@ server:
   port: 8081 # 账户服务运行端口
 
 spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: shanyan-account
   datasource:
@@ -13,6 +15,8 @@ spring:
     nacos:
       discovery:
         server-addr: ${SHANYAN_NACOS_ADDR:127.0.0.1:8848}
+        username: ${SHANYAN_NACOS_USERNAME:}
+        password: ${SHANYAN_NACOS_PASSWORD:}
 
 seata:
   enabled: true
@@ -27,3 +31,6 @@ seata:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 打印SQL方便调试
+
+shanyan:
+  internal-secret: ${SHANYAN_INTERNAL_SECRET}

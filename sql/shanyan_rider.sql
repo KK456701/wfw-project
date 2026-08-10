@@ -11,6 +11,14 @@ CREATE TABLE IF NOT EXISTS `tb_rider` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='骑手信息表';
 
+CREATE TABLE IF NOT EXISTS `tb_rider_idempotent` (
+  `msg_id` varchar(128) NOT NULL,
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '0:处理中 1:已成功',
+  `create_time` datetime NOT NULL,
+  `update_time` datetime NOT NULL,
+  PRIMARY KEY (`msg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MQ消费幂等表';
+
 INSERT INTO `tb_rider` (`id`, `phone`, `name`, `status`) VALUES
 (9001, '13800138001', '张三', 1),
 (9002, '13800138002', '李四', 1),

@@ -4,13 +4,13 @@ import com.shanyan.rider.entity.RiderIdempotent;
 import com.shanyan.rider.mapper.RiderIdempotentMapper;
 import com.shanyan.rider.service.RiderLocationService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.rabbit.annotation.Exchange;
-import org.springframework.amqp.rabbit.annotation.Queue;
-import org.springframework.amqp.rabbit.annotation.QueueBinding;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import com.shanyan.rider.config.RabbitTopologyConfig;
 
 import java.util.Date;
 
@@ -32,19 +32,16 @@ public class OrderDispatchListener {
      * 只要有一笔订单支付并且 Seata 事务提交完毕，订单微服务把消息丢进 MQ，
      * 这个方法立刻就被 RabbitMQ 唤醒执行！
      */
-    @RabbitListener(bindings = @QueueBinding(
-            value = @Queue(value = "rider.dispatch.queue", durable = "true"),
-            exchange = @Exchange(value = "order.event.exchange", type = "topic"),
-            key = "order.#"
-    ))
+    @Transactional(rollbackFor = Exception.class)
+    @RabbitListener(queues = RabbitTopologyConfig.DISPATCH_QUEUE)
     public void onOrderCreatedEvent(String rawPayload) {
         log.info("====== 骑手微服务 (MQ 消费者) 收到新订单事件 ======");
         
         // 我们在发送端重构了载荷，使其成为 "msgId|真实业务内容" 的格式
-        String[] parts = rawPayload.split("\\|");
+        String[] parts = rawPayload.split("\\|", 2);
         if (parts.length < 2) {
             log.warn("无法解析的畸形派单消息：{}", rawPayload);
-            return;
+            throw new AmqpRejectAndDontRequeueException("无法解析派单消息");
         }
 
         String msgId = parts[0];
@@ -56,14 +53,18 @@ public class OrderDispatchListener {
         try {
             RiderIdempotent record = new RiderIdempotent();
             record.setMsgId(msgId);
+            record.setStatus(0);
             record.setCreateTime(new Date());
+            record.setUpdateTime(new Date());
             riderIdempotentMapper.insert(record);
             log.info("成功插入防重消费记录，msgId: {}，开始真正执行派单逻辑...", msgId);
         } catch (DuplicateKeyException e) {
-            // 如果抛出 DuplicateKeyException，说明这条 MQ 消息已经被消费成功过了
-            // RabbitMQ 可能会由于网络抖动发生“至少一次投递 (At least once)”的幽灵复发，触发重试
-            log.warn("触发骑手微服务 MQ 幂等防刷机制！检测到幽灵复发消息 msgId: {}，直接丢弃该次消费并应答 ACK！", msgId);
-            return;
+            RiderIdempotent existing = riderIdempotentMapper.selectById(msgId);
+            if (existing != null && Integer.valueOf(1).equals(existing.getStatus())) {
+                log.info("消息 {} 已成功处理，直接 ACK", msgId);
+                return;
+            }
+            throw new IllegalStateException("消息正在其他实例处理: " + msgId, e);
         }
 
         log.info("订单消息内容: {}", orderMsg);
@@ -75,6 +76,12 @@ public class OrderDispatchListener {
         log.info("触发异步非阻塞调度引擎...");
         // 去 Redis GEO 里瞬间找出 3 公里内的空闲骑手列表
         riderLocationService.getNearbyRiders(userLng, userLat, 3.0);
+
+        RiderIdempotent completed = new RiderIdempotent();
+        completed.setMsgId(msgId);
+        completed.setStatus(1);
+        completed.setUpdateTime(new Date());
+        riderIdempotentMapper.updateById(completed);
         
         // 找到骑手后，即可通过 WebSocket 推送到骑手的手机 APP 上提示抢单！
         log.info("====== 调度完成，派单推送准备发送！ ======");

@@ -18,5 +18,5 @@ public interface AccountFeignClient {
      * 调取账户服务扣减余额接口
      */
     @PostMapping("/api/deduct")
-    Result<String> deductBalance(@RequestParam("userId") Long userId, @RequestParam("amount") BigDecimal amount, @RequestParam(value = "bizId", required = false) String bizId);
+    Result<String> deductBalance(@RequestParam("userId") Long userId, @RequestParam("amount") BigDecimal amount, @RequestParam("bizId") String bizId);
 }

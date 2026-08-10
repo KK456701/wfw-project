@@ -4,6 +4,12 @@ import com.shanyan.common.result.Result;
 import com.shanyan.order.entity.Order;
 import com.shanyan.order.service.OrderService;
 import com.shanyan.common.context.UserContextHolder;
+import com.shanyan.common.exception.ForbiddenException;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/order/api")
+@Validated
 public class OrderController {
 
     @Autowired
@@ -21,13 +28,18 @@ public class OrderController {
      * 用户的点击【去发单】的请求接口
      */
     @PostMapping("/create")
-    public Result<String> createOrder(@RequestParam("amount") BigDecimal amount) {
+    public ResponseEntity<Result<String>> createOrder(
+            @RequestParam("amount")
+            @DecimalMin(value = "0.01", message = "金额必须大于 0")
+            @DecimalMax(value = "100000.00", message = "单笔金额超过上限")
+            @Digits(integer = 6, fraction = 2, message = "金额最多保留两位小数") BigDecimal amount) {
         // [极度高斯逼格] 不再需要从方法参数里接 @RequestParam("userId")
         // 直接从当前线程内存里强行拿！这才是无侵入传参！
         Long userId = UserContextHolder.getUserId();
         
         // 调用包含 Seata 分布式事务和 Sentinel 熔断保护的核心 Service 方法
-        return orderService.createOrderAndPay(userId, amount);
+        Result<String> result = orderService.createOrderAndPay(userId, amount);
+        return ResponseEntity.status(result.getCode()).body(result);
     }
 
     /**
@@ -35,7 +47,11 @@ public class OrderController {
      */
     @GetMapping("/list")
     public Result<List<Order>> listOrders() {
-        return Result.success(orderService.list());
+        Long userId = requireUser();
+        if (UserContextHolder.isAdmin()) {
+            return Result.success(orderService.list());
+        }
+        return Result.success(orderService.lambdaQuery().eq(Order::getUserId, userId).list());
     }
 
     /**
@@ -43,7 +59,9 @@ public class OrderController {
      */
     @GetMapping("/{id}")
     public Result<Order> getOrderById(@PathVariable("id") Long id) {
-        return Result.success(orderService.getById(id));
+        Order order = orderService.getById(id);
+        assertOrderOwner(order);
+        return Result.success(order);
     }
 
     /**
@@ -51,6 +69,7 @@ public class OrderController {
      */
     @PostMapping("/update")
     public Result<Boolean> updateOrder(@RequestBody Order order) {
+        requireAdmin();
         return Result.success(orderService.updateById(order));
     }
 
@@ -59,6 +78,28 @@ public class OrderController {
      */
     @DeleteMapping("/{id}")
     public Result<Boolean> deleteOrderById(@PathVariable("id") Long id) {
+        requireAdmin();
         return Result.success(orderService.removeById(id));
+    }
+
+    private Long requireUser() {
+        Long userId = UserContextHolder.getUserId();
+        if (userId == null) {
+            throw new ForbiddenException("缺少用户上下文");
+        }
+        return userId;
+    }
+
+    private void assertOrderOwner(Order order) {
+        Long userId = requireUser();
+        if (order != null && !UserContextHolder.isAdmin() && !userId.equals(order.getUserId())) {
+            throw new ForbiddenException("无权查看其他用户的订单");
+        }
+    }
+
+    private void requireAdmin() {
+        if (!UserContextHolder.isAdmin()) {
+            throw new ForbiddenException("该操作仅限管理员");
+        }
     }
 }

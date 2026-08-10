@@ -1,4 +1,8 @@
 ### ====================================================
+
+POST http://localhost:8080/account/api/login?username=admin&password=admin-change-me
+
+> {% client.global.set("token", response.body.data); %}
 ### 简历亮点测试专区
 ### ====================================================
 
@@ -10,14 +14,12 @@
 #    骑手微服务异步监听到了消息并打印了："====== 骑手微服务 (MQ 消费者) 收到新订单事件 ======"，执行了找骑手的逻辑。
 POST http://localhost:8080/order/api/create?userId=1001&amount=55
 Accept: application/json
-Authorization: Bearer mock-jwt-token-1001
+Authorization: Bearer {{token}}
 
 
 ### 测试亮点5：Sentinel 限流降级与微服务高可用容灾
-# 【背景说明】目前代码里配置了 `createOrderResource` 的最高 QPS 为 1（一秒钟只能下一个单）。
-# 【操作指南】
-# 鼠标光标放在下方 `POST http...` 左侧的小绿色播放按钮上。
-# 在 1 秒钟内 疯狂连续点击（像打游戏一样连点四五下）！
+# 【背景说明】`createOrderResource` 的单机上限为 150 QPS。
+# 【操作指南】使用 JMeter/k6 在 1 秒内发起超过 150 个请求，手工点击通常无法触发。
 # 【预期结果】
 # 1. 你点进去的第一单，正常落库并扣钱返回成功。
 # 2. 紧接着的超快点击，会直接吃到 HTTP 503 的降级回复！你会看到返回结果变成了：
@@ -25,4 +27,4 @@ Authorization: Bearer mock-jwt-token-1001
 # 3. 这证明你的微服务架构像一面厚重的盾牌，承受住了瞬间的高并发请求浪涌，并没有由于资源耗尽而发生系统雪崩崩溃。
 POST http://localhost:8080/order/api/create?userId=1002&amount=10
 Accept: application/json
-Authorization: Bearer mock-jwt-token-1002
+Authorization: Bearer {{token}}

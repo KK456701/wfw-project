@@ -4,6 +4,8 @@ import com.shanyan.common.result.Result;
 import com.shanyan.rider.entity.Rider;
 import com.shanyan.rider.service.RiderLocationService;
 import com.shanyan.rider.service.RiderService;
+import com.shanyan.common.context.UserContextHolder;
+import com.shanyan.common.exception.ForbiddenException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,6 +29,11 @@ public class RiderController {
                                          @RequestParam("longitude") double longitude, 
                                          @RequestParam("latitude") double latitude) {
         
+        if (!UserContextHolder.isAdmin()
+                && (!("RIDER".equals(UserContextHolder.getRole()))
+                || !riderId.equals(UserContextHolder.getUserId()))) {
+            throw new ForbiddenException("只能上报当前骑手自己的位置");
+        }
         riderLocationService.uploadLocation(riderId, longitude, latitude);
         return Result.success("GPS坐标上传至地理缓存系统成功");
     }
@@ -36,6 +43,7 @@ public class RiderController {
      */
     @GetMapping("/list")
     public Result<List<Rider>> listRiders() {
+        requireAdmin();
         return Result.success(riderService.list());
     }
 
@@ -44,6 +52,7 @@ public class RiderController {
      */
     @GetMapping("/{id}")
     public Result<Rider> getRiderById(@PathVariable("id") Long id) {
+        requireAdminOrSelf(id);
         return Result.success(riderService.getById(id));
     }
 
@@ -52,6 +61,7 @@ public class RiderController {
      */
     @PostMapping("/saveOrUpdate")
     public Result<Boolean> saveOrUpdateRider(@RequestBody Rider rider) {
+        requireAdmin();
         return Result.success(riderService.saveOrUpdate(rider));
     }
 
@@ -60,6 +70,19 @@ public class RiderController {
      */
     @DeleteMapping("/{id}")
     public Result<Boolean> deleteRiderById(@PathVariable("id") Long id) {
+        requireAdmin();
         return Result.success(riderService.removeById(id));
+    }
+
+    private void requireAdmin() {
+        if (!UserContextHolder.isAdmin()) {
+            throw new ForbiddenException("该操作仅限管理员");
+        }
+    }
+
+    private void requireAdminOrSelf(Long riderId) {
+        if (!UserContextHolder.isAdmin() && !riderId.equals(UserContextHolder.getUserId())) {
+            throw new ForbiddenException("无权查看其他骑手信息");
+        }
     }
 }

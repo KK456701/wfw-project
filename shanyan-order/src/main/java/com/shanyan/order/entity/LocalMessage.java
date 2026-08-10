@@ -15,7 +15,7 @@ public class LocalMessage {
     private String exchange;
     private String routingKey;
     private String messageContent;
-    private Integer status; // 0:未发送 1:已发布 2:失败
+    private Integer status; // 0:待发送 1:已发布 2:失败 3:发送中
     private Integer retryCount;
     private Date createTime;
     private Date updateTime;

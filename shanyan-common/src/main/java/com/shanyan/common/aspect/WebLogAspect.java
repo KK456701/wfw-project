@@ -33,7 +33,10 @@ public class WebLogAspect {
         long startTime = System.currentTimeMillis();
 
         String methodName = joinPoint.getSignature().getDeclaringTypeName() + "." + joinPoint.getSignature().getName();
-        String params = Arrays.toString(joinPoint.getArgs());
+        String simpleMethodName = joinPoint.getSignature().getName().toLowerCase();
+        String params = simpleMethodName.contains("login")
+                ? "[SENSITIVE PARAMETERS REDACTED]"
+                : Arrays.toString(joinPoint.getArgs());
 
         log.info("======> AOP 请求开始 | 目标接口: {} | 入参: {}", methodName, params);
 

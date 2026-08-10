@@ -44,6 +44,10 @@ public class SentinelGatewayConfig {
                 .setCount(350)             // 压测时大幅放开全局网关限制
                 .setIntervalSec(1)
         );
+        rules.add(new GatewayFlowRule("account_route")
+                .setCount(20)
+                .setIntervalSec(1)
+        );
         
         GatewayRuleManager.loadRules(rules);
     }

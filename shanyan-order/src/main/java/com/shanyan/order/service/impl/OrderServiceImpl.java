@@ -11,11 +11,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.shanyan.order.entity.Order;
 import com.shanyan.order.entity.LocalMessage;
 import com.shanyan.order.mapper.LocalMessageMapper;
 import com.shanyan.order.mapper.OrderMapper;
+import com.shanyan.common.validation.AmountValidator;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -41,8 +43,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      */
     @Override
     @GlobalTransactional(name = "create-order-tx", rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
     @SentinelResource(value = "createOrderResource", blockHandler = "createOrderBlockHandler")
     public Result<String> createOrderAndPay(Long userId, BigDecimal amount) {
+        if (userId == null) {
+            throw new IllegalArgumentException("用户 ID 不能为空");
+        }
+        AmountValidator.validate(amount);
         log.info("开始全局事务，XID: {}", io.seata.core.context.RootContext.getXID());
         
         log.info("1. 本地事务：订单微服务 -> 往 shanyan_order 库插入订单流水...");

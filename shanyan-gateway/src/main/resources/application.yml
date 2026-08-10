@@ -2,12 +2,16 @@ server:
   port: 8080 # 网关端口，一切请求的入口
 
 spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: shanyan-gateway
   cloud:
     nacos:
       discovery:
         server-addr: ${SHANYAN_NACOS_ADDR:127.0.0.1:8848} # Nacos 注册中心地址
+        username: ${SHANYAN_NACOS_USERNAME:}
+        password: ${SHANYAN_NACOS_PASSWORD:}
     gateway:
       routes:
         # 订单微服务路由规则
@@ -32,5 +36,7 @@ spring:
 
 # 放行不需要鉴权的路径
 shanyan:
+  internal-secret: ${SHANYAN_INTERNAL_SECRET}
   auth:
     exclude-paths: /account/login,/rider/login,/account/api/login,/rider/api/login
+    internal-paths: /account/api/deduct

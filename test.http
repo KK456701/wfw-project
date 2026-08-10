@@ -3,22 +3,27 @@
 
 @gatewayUrl = http://localhost:8080
 
+### 0. 登录并保存 JWT
+POST {{gatewayUrl}}/account/api/login?username=admin&password=admin-change-me
+
+> {% client.global.set("token", response.body.data); %}
+
 ### 1. 测试成功下单 (网关路由 + OpenFeign调用 + Seata 正常提交)
 # 如果没登录(也没有Header)，应该会被 Gateway 拦截！但我们代码里手动向游透传了
 POST {{gatewayUrl}}/order/api/create?userId=1001&amount=55.50
-Authorization: Bearer mock-token-123
+Authorization: Bearer {{token}}
 
 ###
 
-### 2. 测试下单但扣款失败触发 Seata 回滚！
-# 当扣减金额大于1000时，Account 微服务里的 Controller 会故意抛出异常
+### 2. 测试下单但余额不足触发 Seata 回滚！
+# 使用超过测试账户余额的金额，Account 服务拒绝扣款
 # 此时仔细观察 shanyan-order 的控制台，看看由 shanyan-order 刚刚插入的本地订单流水会不会被 Seata 神奇地删掉
-POST {{gatewayUrl}}/order/api/create?userId=1001&amount=1001.00
-Authorization: Bearer mock-token-123
+POST {{gatewayUrl}}/order/api/create?userId=1001&amount=99999.00
+Authorization: Bearer {{token}}
 
 ###
 
 ### 3. 测试骑手上线，上报 GPS 到 Redis GEO
 # 可以在 rider 的 redis 连接里面看到，也可以自己用桌面管理工具打开虚拟机 redis 查看 shanyan:rider:location
 POST {{gatewayUrl}}/rider/api/uploadLocation?riderId=9527&longitude=116.397&latitude=39.908
-Authorization: Bearer mock-token-123
+Authorization: Bearer {{token}}

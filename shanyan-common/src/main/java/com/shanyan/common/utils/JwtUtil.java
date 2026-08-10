@@ -13,21 +13,33 @@ import java.util.Date;
  */
 public class JwtUtil {
 
+    public static final String ROLE_CLAIM = "role";
+
     // 签名密钥必须由运行环境提供，禁止写入代码库。
-    private static final SecretKey SECRET_KEY = loadSecretKey();
+    private static volatile SecretKey secretKey;
     
     // 过期时间，设为 24 小时
     private static final long EXPIRATION = 24 * 60 * 60 * 1000L;
 
-    private static SecretKey loadSecretKey() {
+    private static SecretKey getSecretKey() {
+        SecretKey current = secretKey;
+        if (current != null) {
+            return current;
+        }
+
         String secret = System.getProperty("shanyan.jwt.secret");
         if (secret == null || secret.isBlank()) {
             secret = System.getenv("SHANYAN_JWT_SECRET");
         }
+        configureSecret(secret);
+        return secretKey;
+    }
+
+    public static synchronized void configureSecret(String secret) {
         if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("SHANYAN_JWT_SECRET must contain at least 32 bytes");
         }
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
     /**
@@ -36,11 +48,16 @@ public class JwtUtil {
      * @return token 字符串
      */
     public static String createToken(Long userId) {
+        return createToken(userId, "USER");
+    }
+
+    public static String createToken(Long userId, String role) {
         return Jwts.builder()
                 .subject(String.valueOf(userId))
+                .claim(ROLE_CLAIM, role)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + EXPIRATION))
-                .signWith(SECRET_KEY)
+                .signWith(getSecretKey())
                 .compact();
     }
 
@@ -49,7 +66,7 @@ public class JwtUtil {
      */
     public static Claims parseToken(String token) {
         return Jwts.parser()
-                .verifyWith(SECRET_KEY)
+                .verifyWith(getSecretKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -64,6 +81,14 @@ public class JwtUtil {
             return Long.valueOf(claims.getSubject());
         } catch (Exception e) {
             // Token 过期或被篡改时会抛出异常
+            return null;
+        }
+    }
+
+    public static String getRole(String token) {
+        try {
+            return parseToken(token).get(ROLE_CLAIM, String.class);
+        } catch (Exception e) {
             return null;
         }
     }

@@ -2,14 +2,16 @@ package com.shanyan.order;
 
 import com.shanyan.common.utils.JwtUtil;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.io.BufferedWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class GenerateTokensForTest {
     public static void main(String[] args) {
-        String filePath = "tokens.txt";
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+        Path filePath = Path.of("tokens.txt");
+        try (BufferedWriter writer = Files.newBufferedWriter(filePath, StandardCharsets.UTF_8)) {
             for (long i = 1; i <= 1000; i++) {
                 String token = JwtUtil.createToken(i);
                 writer.write(token);

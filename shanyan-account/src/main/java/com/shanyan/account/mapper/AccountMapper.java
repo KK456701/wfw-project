@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 @Mapper
 public interface AccountMapper extends BaseMapper<Account> {
 
-    @Update("UPDATE tb_account SET balance = balance - #{amount} WHERE user_id = #{userId} AND balance >= #{amount}")
+    @Update("UPDATE tb_account SET balance = balance - #{amount} " +
+            "WHERE user_id = #{userId} AND #{amount} > 0 AND balance >= #{amount}")
     int deductBalance(@Param("userId") Long userId, @Param("amount") BigDecimal amount);
 }

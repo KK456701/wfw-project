@@ -31,6 +31,12 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
     @Value("${shanyan.auth.exclude-paths}")
     private List<String> excludePaths;
 
+    @Value("${shanyan.auth.internal-paths}")
+    private List<String> internalPaths;
+
+    @Value("${shanyan.internal-secret}")
+    private String internalSecret;
+
     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
 
     @Override
@@ -42,6 +48,13 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         for (String excludePath : excludePaths) {
             if (antPathMatcher.match(excludePath, path)) {
                 return chain.filter(exchange);
+            }
+        }
+
+        for (String internalPath : internalPaths) {
+            if (antPathMatcher.match(internalPath, path)) {
+                return writeError(exchange.getResponse(), HttpStatus.NOT_FOUND,
+                        "资源不存在");
             }
         }
 
@@ -60,7 +73,8 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
         // 4. 解析 JWT Token 并提取 userId
         Long userIdValue = JwtUtil.getUserId(token);
-        if (userIdValue == null) {
+        String role = JwtUtil.getRole(token);
+        if (userIdValue == null || !StringUtils.hasText(role)) {
             // Token被篡改、不合法或已过期
             return unAuth(exchange.getResponse(), "Token不合法或已过期，请重新登录！");
         }
@@ -69,7 +83,14 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         //    这样下游微服务就不必再解析校验一遍 Token，提升性能
         String userId = String.valueOf(userIdValue); 
         ServerHttpRequest modifiedRequest = request.mutate()
-                .header("X-User-Id", userId)
+                .headers(headers -> {
+                    headers.remove("X-User-Id");
+                    headers.remove("X-User-Role");
+                    headers.remove("X-Internal-Secret");
+                    headers.set("X-User-Id", userId);
+                    headers.set("X-User-Role", role);
+                    headers.set("X-Internal-Secret", internalSecret);
+                })
                 .build();
         
         // 6. 放行到下游具体的微服务 (如 order, rider 等)
@@ -80,9 +101,13 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
      * 构建无权限的响应数据体
      */
     private Mono<Void> unAuth(ServerHttpResponse response, String msg) {
-        response.setStatusCode(HttpStatus.UNAUTHORIZED);
+        return writeError(response, HttpStatus.UNAUTHORIZED, msg);
+    }
+
+    private Mono<Void> writeError(ServerHttpResponse response, HttpStatus status, String msg) {
+        response.setStatusCode(status);
         response.getHeaders().add("Content-Type", "application/json;charset=UTF-8");
-        Result<Object> result = Result.error(401, msg);
+        Result<Object> result = Result.error(status.value(), msg);
         String resultString = JSON.toJSONString(result);
         DataBuffer dataBuffer = response.bufferFactory().wrap(resultString.getBytes(StandardCharsets.UTF_8));
         return response.writeWith(Mono.just(dataBuffer));

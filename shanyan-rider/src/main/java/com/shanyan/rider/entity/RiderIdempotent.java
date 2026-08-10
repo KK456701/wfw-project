@@ -11,5 +11,7 @@ import java.util.Date;
 public class RiderIdempotent {
     @TableId
     private String msgId;
+    private Integer status; // 0:处理中 1:已成功
     private Date createTime;
+    private Date updateTime;
 }
