@@ -1,0 +1,41 @@
+server:
+  port: 8082 # 订单服务运行端口
+
+spring:
+  application:
+    name: shanyan-order
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${SHANYAN_ORDER_DB_URL:jdbc:mysql://127.0.0.1:3306/shanyan_order?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai}
+    username: ${SHANYAN_DB_USERNAME:root}
+    password: ${SHANYAN_DB_PASSWORD:}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SHANYAN_NACOS_ADDR:127.0.0.1:8848}
+    sentinel:
+      transport:
+        dashboard: ${SHANYAN_SENTINEL_ADDR:127.0.0.1:8858} # 接入 Sentinel 限流监控台
+        
+  rabbitmq:
+    host: ${SHANYAN_RABBITMQ_HOST:127.0.0.1}
+    port: 5672
+    username: ${SHANYAN_RABBITMQ_USERNAME:}
+    password: ${SHANYAN_RABBITMQ_PASSWORD:}
+    virtual-host: /
+
+seata:
+  enabled: true
+  application-id: shanyan-order
+  tx-service-group: default_tx_group
+  service:
+    vgroup-mapping:
+      default_tx_group: default
+    grouplist:
+      default: ${SHANYAN_SEATA_ADDR:127.0.0.1:8091} # 连接 Seata TC
+
+mybatis-plus:
+  configuration:
+    # log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # [关闭] 为了防止定时任务频繁刷屏屏蔽 SQL 打印，或者改为 slf4j 配合日志级别管理
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+

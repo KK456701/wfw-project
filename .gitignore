@@ -1,0 +1,22 @@
+# Maven build output
+target/
+*.class
+*.jar
+
+# IDE and editor state
+.idea/
+.vscode/
+*.iml
+
+# Local runtime files and secrets
+.env
+.env.*
+!.env.example
+application-local.yml
+tokens.txt
+*.log
+
+# Local modernization tool state
+.github/java-upgrade/
+.github/modernize/
+

@@ -1,0 +1,28 @@
+server:
+  port: 8083 # 运力骑手服务运行端口
+
+spring:
+  application:
+    name: shanyan-rider
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${SHANYAN_RIDER_DB_URL:jdbc:mysql://127.0.0.1:3306/shanyan_rider?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai}
+    username: ${SHANYAN_DB_USERNAME:root}
+    password: ${SHANYAN_DB_PASSWORD:}
+    # 【注意】需要在本地新建 shanyan_rider 这个库并创建 tb_rider 表才能启动
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SHANYAN_NACOS_ADDR:127.0.0.1:8848}
+  data:
+    redis:
+      host: ${SHANYAN_REDIS_HOST:127.0.0.1}
+      port: 6379
+      database: 0
+      # 我们确认过你本地的 redis 没有密码，这里就不配 password 了
+  rabbitmq:
+    host: ${SHANYAN_RABBITMQ_HOST:127.0.0.1}
+    port: 5672
+    username: ${SHANYAN_RABBITMQ_USERNAME:}
+    password: ${SHANYAN_RABBITMQ_PASSWORD:}
+    virtual-host: /

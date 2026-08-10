@@ -1,0 +1,36 @@
+server:
+  port: 8080 # 网关端口，一切请求的入口
+
+spring:
+  application:
+    name: shanyan-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SHANYAN_NACOS_ADDR:127.0.0.1:8848} # Nacos 注册中心地址
+    gateway:
+      routes:
+        # 订单微服务路由规则
+        - id: order_route
+          uri: lb://shanyan-order
+          predicates:
+            - Path=/order/**
+        # 用户/账户微服务路由规则
+        - id: account_route
+          uri: lb://shanyan-account
+          predicates:
+            - Path=/account/**
+        # 运力(骑手)微服务路由规则
+        - id: rider_route
+          uri: lb://shanyan-rider
+          predicates:
+            - Path=/rider/**
+
+    sentinel:
+      transport:
+        dashboard: ${SHANYAN_SENTINEL_ADDR:127.0.0.1:8858} # Sentinel 控制台地址
+
+# 放行不需要鉴权的路径
+shanyan:
+  auth:
+    exclude-paths: /account/login,/rider/login,/account/api/login,/rider/api/login

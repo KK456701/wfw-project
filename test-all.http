@@ -1,0 +1,71 @@
+### 闪燕配送平台 - 全场景微服务链路覆盖测试 ###
+
+@gateway = http://localhost:8080
+@accountServer = http://localhost:8081
+@orderServer = http://localhost:8082
+@riderServer = http://localhost:8083
+
+@token = Bearer mock-token-123456
+
+### ===================================================================
+### 【场景一：网关统一鉴权与安全机制测试】
+### ===================================================================
+
+### 1.1 [失败拦截] 不携带 Token 访问订单接口 
+# 预期：被网关 AuthGlobalFilter 拦截，返回 401 Unauthorized 与自定义错误信息
+POST {{gateway}}/order/api/create?userId=1001&amount=55.50
+
+### 1.2 [成功路由] 携带 Token 访问订单接口
+# 预期：请求带着 HTTP Header 顺利穿过网关，并动态路由给 8082 订单服务
+POST {{gateway}}/order/api/create?userId=1001&amount=55.50
+Authorization: {{token}}
+
+### 1.3 [白名单放行] 访问未写在过滤器的登录接口 
+# 预期：由于我们在配置中排除了 /account/login，这里不会报 401。
+# (虽然报 404 因为我们没写 controller，但这完美证明了放行规则生效)
+POST {{gateway}}/account/login
+
+
+### ===================================================================
+### 【场景二：Seata 分布式强一致性事务测试】
+### ===================================================================
+
+### 2.1 [事务全局提交] 正常下单并扣款
+# 流程：网关 -> Order服务(写库) -> Feign -> Account服务(少于1000不报错，写库)
+# 预期：200 成功，两边数据库双双增加和减少记录。
+POST {{gateway}}/order/api/create?userId=1001&amount=100.00
+Authorization: {{token}}
+
+### 2.2 [事务全局回滚] 弱网/资金不足导致的异常
+# 流程：网关 -> Order服务(写库) -> Feign -> Account服务(大于1000故意抛异常)
+# 预期：控制台引发 Seata 警告。Order服务的本地事务利用 undo_log 表时光倒流，抹除刚刚生成的流水。
+POST {{gateway}}/order/api/create?userId=1001&amount=1500.00
+Authorization: {{token}}
+
+
+### ===================================================================
+### 【场景三：Redis GEO 与集群 LBS 空间调度测试】
+### ===================================================================
+
+### 3.1 骑手A (ID:9001) 上午接班，就在客户旁边 (距离小于1km)
+POST {{gateway}}/rider/api/uploadLocation?riderId=9001&longitude=116.398&latitude=39.909
+Authorization: {{token}}
+
+### 3.2 骑手B (ID:9002) 接班，在这个城市的郊区 (距离远远大于我们代码设定 3公里)
+POST {{gateway}}/rider/api/uploadLocation?riderId=9002&longitude=116.117&latitude=39.908
+Authorization: {{token}}
+
+### 3.3 骑手C (ID:9003) 接班，距离客户大约 1.7公里
+POST {{gateway}}/rider/api/uploadLocation?riderId=9003&longitude=116.417&latitude=39.908
+Authorization: {{token}}
+# 在你接连发送上面三个骑手上报请求后，你可以紧接着发送一遍【2.1】的创单请求！
+# 此时观察 rider 的控制台，你会发现基于 MQ 触发的调度算法中，查到了 9001 和 9003 两位骑手，过滤掉了郊区的 9002 骑手。
+
+
+### ===================================================================
+### 【场景四：内网穿透 / OpenFeign 微服务提供者直连测试】
+### ===================================================================
+
+### 4.1 绕过网关，直接面向具体的业务微服务 IP 与端口拨测
+# 预期：直接扣款。这模拟了业务集群内，服务和服务之间在同一个局域网内的 RPC 通信协议
+POST {{accountServer}}/account/api/deduct?userId=1001&amount=10.00

@@ -1,0 +1,29 @@
+server:
+  port: 8081 # 账户服务运行端口
+
+spring:
+  application:
+    name: shanyan-account
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${SHANYAN_ACCOUNT_DB_URL:jdbc:mysql://127.0.0.1:3306/shanyan_account?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai}
+    username: ${SHANYAN_DB_USERNAME:root}
+    password: ${SHANYAN_DB_PASSWORD:}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SHANYAN_NACOS_ADDR:127.0.0.1:8848}
+
+seata:
+  enabled: true
+  application-id: shanyan-account
+  tx-service-group: default_tx_group
+  service:
+    vgroup-mapping:
+      default_tx_group: default
+    grouplist:
+      default: ${SHANYAN_SEATA_ADDR:127.0.0.1:8091} # 连接 Seata TC
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 打印SQL方便调试

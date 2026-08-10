@@ -1,0 +1,28 @@
+version: '3'
+
+services:
+  # Sentinel 控制台 (默认账号密码: sentinel / sentinel)
+  sentinel:
+    image: docker.1panel.live/bladex/sentinel-dashboard:1.8.6
+    container_name: sentinel-dashboard
+    restart: always
+    ports:
+      - "8858:8858" # 映射到8858端口，防止和常见8080冲突
+    environment:
+      - server.port=8858
+      - project.name=sentinel-dashboard
+      - sentinel.dashboard.auth.username=${SENTINEL_USERNAME}
+      - sentinel.dashboard.auth.password=${SENTINEL_PASSWORD}
+
+  # Seata 事务协调器 (TC)
+  seata:
+    image: docker.1panel.live/seataio/seata-server:1.8.0
+    container_name: seata-server
+    restart: always
+    ports:
+      - "8091:8091"
+    environment:
+      # ⚠️注意：把这里的 IP 换成你这台 Linux 虚拟机的真实局域网 IP
+      # 这样你在 Windows 本地跑的微服务才能成功连上虚拟机里的 Seata
+      - SEATA_IP=${SEATA_IP}
+      - SEATA_PORT=8091
