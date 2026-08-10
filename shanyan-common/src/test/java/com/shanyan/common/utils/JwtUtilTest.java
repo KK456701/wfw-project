@@ -31,7 +31,11 @@ class JwtUtilTest {
     @Test
     void rejectsTamperedToken() {
         String token = JwtUtil.createToken(1001L, "USER");
-        String tampered = token.substring(0, token.length() - 1) + "x";
+        int signatureStart = token.lastIndexOf('.') + 1;
+        char replacement = token.charAt(signatureStart) == 'A' ? 'B' : 'A';
+        String tampered = token.substring(0, signatureStart)
+                + replacement
+                + token.substring(signatureStart + 1);
 
         assertNull(JwtUtil.getUserId(tampered));
     }
