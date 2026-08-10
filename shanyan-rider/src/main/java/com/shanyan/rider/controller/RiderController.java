@@ -38,6 +38,19 @@ public class RiderController {
         return Result.success("GPS坐标上传至地理缓存系统成功");
     }
 
+    @GetMapping("/nearby")
+    public Result<List<String>> nearbyRiders(@RequestParam("longitude") double longitude,
+                                              @RequestParam("latitude") double latitude,
+                                              @RequestParam(value = "distanceKm", defaultValue = "3") double distanceKm) {
+        if (longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) {
+            throw new IllegalArgumentException("经纬度超出合法范围");
+        }
+        if (distanceKm <= 0 || distanceKm > 50) {
+            throw new IllegalArgumentException("搜索半径必须大于 0 且不超过 50 公里");
+        }
+        return Result.success(riderLocationService.getNearbyRiders(longitude, latitude, distanceKm));
+    }
+
     /**
      * [规范CRUD接口] 批量获取骑手列表
      */

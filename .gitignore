@@ -3,6 +3,10 @@ target/
 *.class
 *.jar
 
+# Frontend dependencies and build output
+node_modules/
+dist/
+
 # IDE and editor state
 .idea/
 .vscode/
@@ -19,4 +23,3 @@ tokens.txt
 # Local modernization tool state
 .github/java-upgrade/
 .github/modernize/
-

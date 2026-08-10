@@ -1,6 +1,6 @@
 # 闪燕同城配送平台
 
-这是一个 Java 17 + Spring Boot/Spring Cloud 的多模块微服务项目，包含网关、订单、账户和骑手服务。
+这是一个 Vue 3 + Java 17 + Spring Boot/Spring Cloud 的同城配送平台，包含调度前端、网关、订单、账户和骑手服务。
 
 ## 开发环境
 
@@ -28,6 +28,24 @@
    mvn -f '.\shanyan-rider\pom.xml' spring-boot:run
    mvn -f '.\shanyan-gateway\pom.xml' spring-boot:run
    ```
+
+7. 启动 Vue 3 调度前端：
+
+   ```powershell
+   Set-Location -LiteralPath '.\shanyan-web'
+   npm ci
+   npm run dev
+   ```
+
+   浏览器打开 `http://127.0.0.1:5173`。开发服务器会把 `/api` 请求代理到 `http://localhost:8080` 网关；如果后端尚未启动，可以点击“进入演示工作台”，演示数据只保存在当前页面内。
+
+   生产构建使用：
+
+   ```powershell
+   npm run build
+   ```
+
+   构建结果位于 `shanyan-web/dist`，部署时需由反向代理将 `/api` 转发到网关。
 
 ## 使用虚拟机中的中间件
 
@@ -88,7 +106,7 @@ mvn -Pintegration -DskipUnitTests=true verify
 mvn -Psecurity-scan -DskipTests verify
 ```
 
-JaCoCo HTML 报告位于各模块的 `target/site/jacoco/index.html`。GitHub Actions 会在每次 push/PR 自动运行两个独立任务：主任务执行 12 个不连接中间件的 JUnit/Mock 测试、打包、JaCoCo 和 SpotBugs；集成任务用 Testcontainers 执行 6 个真实中间件测试。CodeQL 会做源码安全分析，OWASP Dependency-Check 每周扫描已知依赖漏洞。
+JaCoCo HTML 报告位于各模块的 `target/site/jacoco/index.html`。GitHub Actions 会在每次 push/PR 自动运行三个独立任务：前端任务执行 `npm ci` 和 Vue 生产构建；后端主任务执行 12 个不连接中间件的 JUnit/Mock 测试、打包、JaCoCo 和 SpotBugs；集成任务用 Testcontainers 执行 6 个真实中间件测试。CodeQL 会做源码安全分析，OWASP Dependency-Check 每周扫描已知依赖漏洞。
 
 ### 两层自动化测试
 
