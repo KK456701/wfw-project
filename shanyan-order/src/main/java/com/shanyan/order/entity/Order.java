@@ -18,5 +18,7 @@ public class Order {
     private Long riderId;
     private Integer status; // 0:待接单 1:已接单 2:配送中 3:已完成 4:已取消
     private BigDecimal amount;
+    private BigDecimal pickupLongitude;
+    private BigDecimal pickupLatitude;
     private Date createTime;
 }

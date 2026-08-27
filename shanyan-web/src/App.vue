@@ -61,6 +61,7 @@ const orderSearch = ref('')
 const orderFilter = ref('all')
 const showOrderForm = ref(false)
 const orderAmount = ref('36.80')
+const orderPickup = ref({ longitude: '116.397', latitude: '39.908' })
 const showLocationForm = ref(false)
 const locationForm = ref({ riderId: '9001', longitude: '116.397', latitude: '39.908' })
 const nearbyForm = ref({ longitude: '116.397', latitude: '39.908', distanceKm: '3' })
@@ -155,8 +156,16 @@ function logout() {
 
 async function createOrder() {
   const amount = Number(orderAmount.value)
+  const pickupLongitude = Number(orderPickup.value.longitude)
+  const pickupLatitude = Number(orderPickup.value.latitude)
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) {
     notify('订单金额必须在 0.01 到 100000 元之间。', 'error')
+    return
+  }
+  if (!Number.isFinite(pickupLongitude) || !Number.isFinite(pickupLatitude)
+    || pickupLongitude < -180 || pickupLongitude > 180
+    || pickupLatitude < -90 || pickupLatitude > 90) {
+    notify('请填写合法的取件经纬度。', 'error')
     return
   }
 
@@ -169,10 +178,12 @@ async function createOrder() {
         riderId: null,
         status: 0,
         amount,
+        pickupLongitude,
+        pickupLatitude,
         createTime: new Date().toISOString(),
       })
     } else {
-      await api.createOrder(amount.toFixed(2))
+      await api.createOrder(amount.toFixed(2), pickupLongitude.toFixed(6), pickupLatitude.toFixed(6))
       orders.value = await api.listOrders()
     }
     showOrderForm.value = false
@@ -544,6 +555,8 @@ onMounted(async () => {
           <p class="eyebrow dark">NEW DELIVERY</p><h2>创建配送订单</h2><p>订单创建后会完成账户扣款，并写入本地消息等待 RabbitMQ 调度。</p>
           <form class="drawer-form" @submit.prevent="createOrder">
             <label><span>配送金额</span><div class="money-input"><b>¥</b><input v-model="orderAmount" type="number" min="0.01" max="100000" step="0.01" required autofocus></div><small>单笔金额上限 ¥100,000.00</small></label>
+            <div class="field-pair"><label><span>取件经度</span><input v-model="orderPickup.longitude" type="number" min="-180" max="180" step="0.000001" required></label><label><span>取件纬度</span><input v-model="orderPickup.latitude" type="number" min="-90" max="90" step="0.000001" required></label></div>
+            <small>坐标会随订单事件发送给骑手调度服务，不再使用固定演示坐标。</small>
             <button class="primary-button" type="submit" :disabled="dataBusy">确认创建订单 <ArrowRight :size="18" /></button>
           </form>
         </template>

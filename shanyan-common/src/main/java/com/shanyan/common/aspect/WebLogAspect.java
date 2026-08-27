@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 
 /**
- * 简历亮点六：利用 Spring AOP 实现无侵入式的全局性能监控与接口日志审计
+ * 利用 Spring AOP 实现统一接口耗时与审计日志。
  * 注：该 Aspect 已沉淀到 shanyan-common 公共模块，供所有微服务自动装配并拦截统计
  */
 @Aspect

@@ -39,4 +39,4 @@ shanyan:
   internal-secret: ${SHANYAN_INTERNAL_SECRET}
   auth:
     exclude-paths: /account/login,/rider/login,/account/api/login,/rider/api/login
-    internal-paths: /account/api/deduct
+    internal-paths: /account/api/deduct,/order/internal/**

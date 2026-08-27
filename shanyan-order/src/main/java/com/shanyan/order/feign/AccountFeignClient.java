@@ -8,8 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.math.BigDecimal;
 
 /**
- * 核心技术亮点一：OpenFeign 声明式调用
- * 订单服务通过此接口，像调本地方法一样调 账户微服务 (shanyan-account)
+ * 订单服务到账户服务的声明式内部客户端。
  */
 @FeignClient(name = "shanyan-account", path = "/account")
 public interface AccountFeignClient {

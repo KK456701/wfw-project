@@ -13,10 +13,17 @@ CREATE TABLE IF NOT EXISTS `tb_rider` (
 
 CREATE TABLE IF NOT EXISTS `tb_rider_idempotent` (
   `msg_id` varchar(128) NOT NULL,
-  `status` tinyint NOT NULL DEFAULT 0 COMMENT '0:处理中 1:已成功',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '0:处理中 1:已成功 2:待补偿 3:最终失败',
+  `order_id` bigint NOT NULL,
+  `rider_id` bigint DEFAULT NULL,
+  `event_payload` text NOT NULL,
+  `retry_count` int NOT NULL DEFAULT 0,
+  `next_retry_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_error` varchar(500) DEFAULT NULL,
   `create_time` datetime NOT NULL,
   `update_time` datetime NOT NULL,
-  PRIMARY KEY (`msg_id`)
+  PRIMARY KEY (`msg_id`),
+  KEY `idx_dispatch_retry` (`status`, `next_retry_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MQ消费幂等表';
 
 INSERT INTO `tb_rider` (`id`, `phone`, `name`, `status`) VALUES

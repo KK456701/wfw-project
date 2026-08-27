@@ -6,18 +6,32 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 
+import java.util.Date;
+
 @Mapper
 public interface LocalMessageMapper extends BaseMapper<LocalMessage> {
 
     @Update("UPDATE tb_local_message SET status = 3, update_time = NOW() " +
-            "WHERE id = #{id} AND retry_count < 3 AND " +
-            "(status IN (0, 2) OR (status = 3 AND update_time < DATE_SUB(NOW(), INTERVAL 1 MINUTE)))")
-    int claim(@Param("id") Long id);
+            "WHERE id = #{id} AND retry_count < #{maxAttempts} AND " +
+            "((status IN (0, 2) AND next_retry_time <= NOW()) " +
+            "OR (status = 3 AND update_time < #{staleBefore}))")
+    int claim(@Param("id") Long id, @Param("maxAttempts") int maxAttempts,
+              @Param("staleBefore") Date staleBefore);
 
-    @Update("UPDATE tb_local_message SET status = 1, update_time = NOW() WHERE id = #{id} AND status = 3")
+    @Update("UPDATE tb_local_message SET status = 1, published_at = NOW(), last_error = NULL, " +
+            "update_time = NOW() WHERE id = #{id} AND status = 3")
     int markSent(@Param("id") Long id);
 
-    @Update("UPDATE tb_local_message SET status = 2, retry_count = retry_count + 1, " +
-            "update_time = NOW() WHERE id = #{id} AND status = 3")
-    int markFailed(@Param("id") Long id);
+    @Update("UPDATE tb_local_message SET status = #{status}, retry_count = #{retryCount}, " +
+            "next_retry_time = #{nextRetryTime}, last_error = #{lastError}, update_time = NOW() " +
+            "WHERE id = #{id} AND status = 3")
+    int markFailed(@Param("id") Long id, @Param("status") int status,
+                   @Param("retryCount") int retryCount,
+                   @Param("nextRetryTime") Date nextRetryTime,
+                   @Param("lastError") String lastError);
+
+    @Update("UPDATE tb_local_message SET status = 0, retry_count = 0, next_retry_time = NOW(), " +
+            "last_error = NULL, published_at = NULL, update_time = NOW() " +
+            "WHERE id = #{id} AND status = 4")
+    int replay(@Param("id") Long id);
 }

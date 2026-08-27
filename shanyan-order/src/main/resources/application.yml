@@ -55,4 +55,12 @@ mybatis-plus:
 
 shanyan:
   internal-secret: ${SHANYAN_INTERNAL_SECRET}
+  outbox:
+    initial-delay: 2s
+    max-delay: 60s
+    max-attempts: 10
+    batch-size: 100
+    poll-interval: 3000
+    confirm-timeout: 5s
+    claim-timeout: 60s
 

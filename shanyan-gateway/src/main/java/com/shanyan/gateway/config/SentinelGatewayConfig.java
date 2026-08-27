@@ -19,7 +19,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * 简历亮点三（增强）：网关级 Sentinel 全局限流与兜底返回
+ * 网关级 Sentinel 全局限流与统一降级响应。
  */
 @Slf4j
 @Configuration

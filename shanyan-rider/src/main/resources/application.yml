@@ -41,3 +41,8 @@ spring:
 
 shanyan:
   internal-secret: ${SHANYAN_INTERNAL_SECRET}
+  dispatch:
+    initial-delay: 2s
+    max-delay: 60s
+    max-attempts: 10
+    poll-interval: 3000

@@ -9,6 +9,8 @@ CREATE TABLE `tb_order` (
   `rider_id` bigint(20) DEFAULT NULL COMMENT '接单骑手ID',
   `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0:待接单 1:已接单 2:配送中 3:已完成 4:已取消',
   `amount` decimal(10,2) NOT NULL COMMENT '订单金额',
+  `pickup_longitude` decimal(9,6) DEFAULT NULL COMMENT '取件经度',
+  `pickup_latitude` decimal(8,6) DEFAULT NULL COMMENT '取件纬度',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -18,12 +20,15 @@ CREATE TABLE IF NOT EXISTS `tb_local_message` (
   `exchange` varchar(255) NOT NULL,
   `routing_key` varchar(255) NOT NULL,
   `message_content` text NOT NULL,
-  `status` int NOT NULL DEFAULT 0 COMMENT '0:待发送 1:已发布 2:失败 3:发送中',
+  `status` int NOT NULL DEFAULT 0 COMMENT '0:待发送 1:已发布 2:待重试 3:发送中 4:最终失败',
   `retry_count` int NOT NULL DEFAULT 0,
+  `next_retry_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_error` varchar(500) DEFAULT NULL,
+  `published_at` datetime DEFAULT NULL,
   `create_time` datetime NOT NULL,
   `update_time` datetime NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `idx_local_message_relay` (`status`, `retry_count`, `create_time`)
+  KEY `idx_local_message_relay` (`status`, `next_retry_time`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Seata AT 模式必须的回滚日志表 (订单库)

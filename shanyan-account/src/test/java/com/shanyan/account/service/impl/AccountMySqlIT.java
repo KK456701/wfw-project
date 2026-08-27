@@ -14,6 +14,13 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,7 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "seata.enabled=false",
                 "shanyan.internal-secret=test-only-internal-secret",
                 "SHANYAN_JWT_SECRET=test-only-jwt-secret-with-at-least-32-bytes",
-                "mybatis-plus.configuration.log-impl=org.apache.ibatis.logging.nologging.NoLoggingImpl"
+                "mybatis-plus.configuration.log-impl=org.apache.ibatis.logging.nologging.NoLoggingImpl",
+                "logging.level.com.shanyan.account=ERROR"
         })
 class AccountMySqlIT {
 
@@ -108,5 +116,35 @@ class AccountMySqlIT {
 
         assertEquals(0, new BigDecimal("100.00").compareTo(balance));
         assertEquals(0, records);
+    }
+
+    @Test
+    void deductsOnceWhenSameBusinessIdIsReplayedOneThousandTimes() throws Exception {
+        int requests = 1_000;
+        ExecutorService executor = Executors.newFixedThreadPool(32);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> futures = new ArrayList<>(requests);
+        for (int index = 0; index < requests; index++) {
+            futures.add(executor.submit(() -> {
+                start.await();
+                return accountService.deductBalance(
+                        1001L, new BigDecimal("1.00"), "concurrent-order-1");
+            }));
+        }
+        start.countDown();
+        for (Future<Boolean> future : futures) {
+            assertTrue(future.get(30, TimeUnit.SECONDS));
+        }
+        executor.shutdown();
+        assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS));
+
+        BigDecimal balance = jdbcTemplate.queryForObject(
+                "SELECT balance FROM tb_account WHERE user_id = 1001", BigDecimal.class);
+        Integer records = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM tb_account_idempotent WHERE biz_id = 'concurrent-order-1'",
+                Integer.class);
+
+        assertEquals(0, new BigDecimal("99.00").compareTo(balance));
+        assertEquals(1, records);
     }
 }

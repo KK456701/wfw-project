@@ -37,8 +37,11 @@ export const api = {
   listOrders() {
     return request('/order/api/list')
   },
-  createOrder(amount) {
-    return request(`/order/api/create?${query({ amount })}`, { method: 'POST' })
+  createOrder(amount, pickupLongitude, pickupLatitude) {
+    return request('/order/api/create', {
+      method: 'POST',
+      body: JSON.stringify({ amount, pickupLongitude, pickupLatitude }),
+    })
   },
   listRiders() {
     return request('/rider/api/list')

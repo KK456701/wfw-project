@@ -12,8 +12,7 @@ import java.util.List;
 import java.time.Duration;
 
 /**
- * 核心技术亮点四：基于 Redis GEO 的百万级并发 LBS 调度算法
- * 完全避开 MySQL，使用 Redis 纯内存空间索引结构进行秒级骑手定位！
+ * 基于 Redis GEO 的骑手位置索引与在线心跳过滤。
  */
 @Slf4j
 @Service
@@ -26,6 +25,8 @@ public class RiderLocationService {
     private static final String RIDER_GEO_KEY = "shanyan:rider:location";
     private static final String RIDER_ONLINE_PREFIX = "shanyan:rider:online:";
     private static final Duration ONLINE_TTL = Duration.ofSeconds(10);
+    private static final int CANDIDATE_LIMIT = 100;
+    private static final int RESULT_LIMIT = 20;
 
     /**
      * 1. 骑手 APP 每几秒就在后台上报一次 GPS 最新坐标
@@ -41,11 +42,10 @@ public class RiderLocationService {
             throw new IllegalArgumentException("经纬度超出合法范围");
         }
         // 底层执行 Redis 命令: GEOADD shanyan:rider:location <longitude> <latitude> <riderId>
-        // 因为采用了 Redis，即使10万活跃骑手每3秒发一次，系统也不会崩溃卡死
         stringRedisTemplate.opsForGeo().add(RIDER_GEO_KEY, new Point(longitude, latitude), riderId.toString());
         stringRedisTemplate.opsForValue().set(
                 RIDER_ONLINE_PREFIX + riderId, "1", ONLINE_TTL);
-        log.info("骑手 [{}] 在线, 当前坐标: [经度:{}, 纬度:{}] 成功写入 Redis GEO。", riderId, longitude, latitude);
+        log.debug("骑手 [{}] 在线, 当前坐标: [经度:{}, 纬度:{}] 成功写入 Redis GEO。", riderId, longitude, latitude);
     }
 
     /**
@@ -56,7 +56,7 @@ public class RiderLocationService {
      * @return 附近空闲骑手的 ID 列表
      */
     public List<String> getNearbyRiders(double userLng, double userLat, double distanceKm) {
-        log.info("派单系统开始扫描发件人 [{}, {}] 周边 {} 公里内的空闲骑手...", userLng, userLat, distanceKm);
+        log.debug("派单系统开始扫描发件人 [{}, {}] 周边 {} 公里内的空闲骑手...", userLng, userLat, distanceKm);
 
         // 初始化搜索的圆心与半径 (km)
         Circle circle = new Circle(new Point(userLng, userLat), 
@@ -66,7 +66,7 @@ public class RiderLocationService {
         RedisGeoCommands.GeoRadiusCommandArgs args = RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
                 .includeDistance()
                 .sortAscending()
-                .limit(20);
+                .limit(CANDIDATE_LIMIT);
 
         // 底层执行 Redis 命令: GEORADIUS shanyan:rider:location <lng> <lat> 3 km WITHDIST ASC
         GeoResults<RedisGeoCommands.GeoLocation<String>> results = 
@@ -74,14 +74,23 @@ public class RiderLocationService {
 
         List<String> nearbyRiders = new ArrayList<>();
         if (results != null && !results.getContent().isEmpty()) {
-            for (GeoResult<RedisGeoCommands.GeoLocation<String>> result : results) {
-                String riderId = result.getContent().getName();
-                if (!Boolean.TRUE.equals(stringRedisTemplate.hasKey(RIDER_ONLINE_PREFIX + riderId))) {
+            List<GeoResult<RedisGeoCommands.GeoLocation<String>>> candidates = results.getContent();
+            List<String> heartbeatKeys = candidates.stream()
+                    .map(result -> RIDER_ONLINE_PREFIX + result.getContent().getName())
+                    .toList();
+            List<String> heartbeats = stringRedisTemplate.opsForValue().multiGet(heartbeatKeys);
+            for (int index = 0; index < candidates.size(); index++) {
+                if (heartbeats == null || heartbeats.get(index) == null) {
                     continue;
                 }
+                GeoResult<RedisGeoCommands.GeoLocation<String>> result = candidates.get(index);
+                String riderId = result.getContent().getName();
                 double dist = result.getDistance().getValue(); // 查询到的距离
-                log.info(">> 匹配成功: 骑手ID [{}], 距离发件人直线距离仅为 {} km", riderId, String.format("%.2f", dist));
+                log.debug(">> 匹配成功: 骑手ID [{}], 距离发件人直线距离仅为 {} km", riderId, String.format("%.2f", dist));
                 nearbyRiders.add(riderId);
+                if (nearbyRiders.size() == RESULT_LIMIT) {
+                    break;
+                }
             }
         } else {
             log.warn("非常抱歉，客户当前周边 {} km 内暂无在线的骑手！", distanceKm);

@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
- * 简历最值钱的一步：Feign 服务间调用的全局透传拦截器
+ * Feign 服务间调用的用户上下文与内部身份透传拦截器。
  */
 @Slf4j
 @Configuration
