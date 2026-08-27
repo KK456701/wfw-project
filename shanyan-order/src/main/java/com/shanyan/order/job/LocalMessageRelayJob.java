@@ -43,7 +43,9 @@ public class LocalMessageRelayJob {
     @Value("${shanyan.outbox.claim-timeout:60s}")
     private java.time.Duration claimTimeout;
 
-    @Scheduled(fixedDelayString = "${shanyan.outbox.poll-interval:3000}")
+    @Scheduled(
+            fixedDelayString = "${shanyan.outbox.poll-interval:3000}",
+            initialDelayString = "${shanyan.outbox.poll-interval:3000}")
     public void relayMessages() {
         Date now = new Date();
         Date staleBefore = new Date(now.getTime() - claimTimeout.toMillis());
@@ -63,7 +65,7 @@ public class LocalMessageRelayJob {
             log.info("【事务发件箱模式】后台轮询：查找到 {} 条待发送 MQ 消息准备安全投递...", messages.size());
 
             for (LocalMessage msg : messages) {
-                if (localMessageMapper.claim(msg.getId(), maxAttempts, staleBefore) == 0) {
+                if (localMessageMapper.claim(msg.getId(), maxAttempts, now, staleBefore) == 0) {
                     continue;
                 }
                 try {

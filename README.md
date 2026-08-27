@@ -155,7 +155,7 @@ JaCoCo HTML 报告位于各模块的 `target/site/jacoco/index.html`。GitHub Ac
 - 1000 条唯一派单事件各重复投递一次，验证重复业务执行数；
 - 1万、10万、50万骑手规模下，比较 Redis GEO 与 MySQL 索引边界框 + Haversine 查询。
 
-GEO 每档执行 100 次预热、1000 次正式查询并重复 3 轮，报告 P50/P95/P99 和吞吐量，最终数字取三轮中位数。报告会上传为 `benchmark-evidence` artifact，并展示在 Actions Summary 中。共享 Runner 的绝对性能会波动，因此简历数字必须引用某次具体报告，不能根据代码预估。
+GEO 每档执行 100 次预热、1000 次正式查询并重复 3 轮，报告 P50/P95/P99 和吞吐量，最终数字取三轮中位数。报告会上传为 `benchmark-evidence` artifact、展示在 Actions Summary 中，并在全部实验成功后提交到 `docs/benchmark-results/latest`（Markdown、JSON 和 Runner 环境信息）；失败运行不会覆盖上一份成功证据。共享 Runner 的绝对性能会波动，因此简历数字必须引用某次具体报告，不能根据代码预估。
 
 本地 Docker 可用时也能执行相同实验：
 

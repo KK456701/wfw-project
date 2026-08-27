@@ -46,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
                 "spring.rabbitmq.publisher-returns=true",
                 "spring.rabbitmq.template.mandatory=true",
                 "seata.enabled=false",
+                "SHANYAN_JWT_SECRET=test-only-jwt-secret-with-at-least-32-bytes",
                 "shanyan.internal-secret=test-only-internal-secret-with-32-bytes",
                 "shanyan.outbox.poll-interval=3600000",
                 "shanyan.outbox.batch-size=100",

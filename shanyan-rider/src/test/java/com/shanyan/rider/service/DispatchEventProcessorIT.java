@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
                 "spring.cloud.discovery.enabled=false",
                 "spring.cloud.nacos.discovery.enabled=false",
                 "spring.rabbitmq.listener.simple.auto-startup=false",
+                "SHANYAN_JWT_SECRET=test-only-jwt-secret-with-at-least-32-bytes",
                 "shanyan.internal-secret=test-only-internal-secret-with-32-bytes",
                 "shanyan.dispatch.poll-interval=3600000",
                 "mybatis-plus.configuration.log-impl=org.apache.ibatis.logging.nologging.NoLoggingImpl",

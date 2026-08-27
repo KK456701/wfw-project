@@ -40,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 "spring.rabbitmq.publisher-returns=true",
                 "spring.rabbitmq.template.mandatory=true",
                 "seata.enabled=false",
+                "SHANYAN_JWT_SECRET=test-only-jwt-secret-with-at-least-32-bytes",
                 "shanyan.internal-secret=test-only-internal-secret-with-32-bytes",
                 "shanyan.outbox.poll-interval=3600000",
                 "shanyan.outbox.confirm-timeout=2s",
@@ -155,7 +156,9 @@ class OutboxRelayIT {
         message.setMessageContent("{\"msgId\":" + id + "}");
         message.setStatus(0);
         message.setRetryCount(0);
-        message.setNextRetryTime(now);
+        // The production scheduler has an initial delay; make this fixture unambiguously
+        // due so DATETIME precision cannot make an immediate manual relay flaky.
+        message.setNextRetryTime(new Date(now.getTime() - 1_000));
         message.setCreateTime(now);
         message.setUpdateTime(now);
         return message;

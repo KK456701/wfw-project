@@ -11,12 +11,12 @@ import java.util.Date;
 @Mapper
 public interface LocalMessageMapper extends BaseMapper<LocalMessage> {
 
-    @Update("UPDATE tb_local_message SET status = 3, update_time = NOW() " +
+    @Update("UPDATE tb_local_message SET status = 3, update_time = #{now} " +
             "WHERE id = #{id} AND retry_count < #{maxAttempts} AND " +
-            "((status IN (0, 2) AND next_retry_time <= NOW()) " +
+            "((status IN (0, 2) AND next_retry_time <= #{now}) " +
             "OR (status = 3 AND update_time < #{staleBefore}))")
     int claim(@Param("id") Long id, @Param("maxAttempts") int maxAttempts,
-              @Param("staleBefore") Date staleBefore);
+              @Param("now") Date now, @Param("staleBefore") Date staleBefore);
 
     @Update("UPDATE tb_local_message SET status = 1, published_at = NOW(), last_error = NULL, " +
             "update_time = NOW() WHERE id = #{id} AND status = 3")
@@ -30,8 +30,8 @@ public interface LocalMessageMapper extends BaseMapper<LocalMessage> {
                    @Param("nextRetryTime") Date nextRetryTime,
                    @Param("lastError") String lastError);
 
-    @Update("UPDATE tb_local_message SET status = 0, retry_count = 0, next_retry_time = NOW(), " +
-            "last_error = NULL, published_at = NULL, update_time = NOW() " +
+    @Update("UPDATE tb_local_message SET status = 0, retry_count = 0, next_retry_time = #{now}, " +
+            "last_error = NULL, published_at = NULL, update_time = #{now} " +
             "WHERE id = #{id} AND status = 4")
-    int replay(@Param("id") Long id);
+    int replay(@Param("id") Long id, @Param("now") Date now);
 }

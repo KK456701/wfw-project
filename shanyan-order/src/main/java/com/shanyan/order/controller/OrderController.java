@@ -43,7 +43,7 @@ public class OrderController {
     @PostMapping("/outbox/{messageId}/replay")
     public Result<Boolean> replayOutboxMessage(@PathVariable Long messageId) {
         requireAdmin();
-        return Result.success(localMessageMapper.replay(messageId) == 1);
+        return Result.success(localMessageMapper.replay(messageId, new java.util.Date()) == 1);
     }
 
     /**
