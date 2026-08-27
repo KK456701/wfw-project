@@ -1,0 +1,9 @@
+{
+  "recoverySeconds" : 5.869737782,
+  "messages" : 1000,
+  "delivered" : 1000,
+  "duplicateDeliveries" : 0,
+  "messageLoss" : 0,
+  "runner" : "GitHub Actions 1000000221",
+  "rabbitOutageSeconds" : 60
+}

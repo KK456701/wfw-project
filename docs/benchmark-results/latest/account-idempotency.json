@@ -1,0 +1,9 @@
+{
+  "runner" : "GitHub Actions 1000000221",
+  "requests" : 1000,
+  "concurrency" : 32,
+  "balanceMutations" : 1,
+  "duplicateDeductions" : 0,
+  "finalBalance" : 99.00,
+  "elapsedSeconds" : 1.608326252
+}

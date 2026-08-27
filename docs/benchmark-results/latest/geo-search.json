@@ -1,0 +1,197 @@
+{
+  "runner" : "GitHub Actions 1000000221",
+  "warmupQueries" : 100,
+  "measuredQueriesPerRound" : 1000,
+  "rounds" : 3,
+  "summaries" : [ {
+    "scale" : 10000,
+    "onlineRatio" : 0.3,
+    "radiusKm" : 3.0,
+    "queriesPerRound" : 1000,
+    "redis" : {
+      "p50Millis" : 0.928076,
+      "p95Millis" : 1.173255,
+      "p99Millis" : 1.586438,
+      "throughputQueriesPerSecond" : 1044.4310613601297
+    },
+    "mysql" : {
+      "p50Millis" : 7.197901,
+      "p95Millis" : 8.850794,
+      "p99Millis" : 10.314571,
+      "throughputQueriesPerSecond" : 134.36892755743554
+    },
+    "p95ReductionPercent" : 86.74407064496134
+  }, {
+    "scale" : 100000,
+    "onlineRatio" : 0.3,
+    "radiusKm" : 3.0,
+    "queriesPerRound" : 1000,
+    "redis" : {
+      "p50Millis" : 1.969173,
+      "p95Millis" : 2.941292,
+      "p99Millis" : 3.444713,
+      "throughputQueriesPerSecond" : 507.233694976806
+    },
+    "mysql" : {
+      "p50Millis" : 11.900776,
+      "p95Millis" : 13.916981,
+      "p99Millis" : 17.452708,
+      "throughputQueriesPerSecond" : 81.9959149917217
+    },
+    "p95ReductionPercent" : 78.86544502719374
+  }, {
+    "scale" : 500000,
+    "onlineRatio" : 0.3,
+    "radiusKm" : 3.0,
+    "queriesPerRound" : 1000,
+    "redis" : {
+      "p50Millis" : 14.686591,
+      "p95Millis" : 21.199127,
+      "p99Millis" : 22.819634,
+      "throughputQueriesPerSecond" : 72.56289655183053
+    },
+    "mysql" : {
+      "p50Millis" : 32.405662,
+      "p95Millis" : 33.439905,
+      "p99Millis" : 38.638586,
+      "throughputQueriesPerSecond" : 30.64775151554137
+    },
+    "p95ReductionPercent" : 36.60530136075447
+  } ],
+  "roundDetails" : [ {
+    "scale" : 10000,
+    "round" : 1,
+    "redis" : {
+      "p50Millis" : 1.209032,
+      "p95Millis" : 1.658893,
+      "p99Millis" : 2.705231,
+      "throughputQueriesPerSecond" : 791.6311164923028
+    },
+    "mysql" : {
+      "p50Millis" : 8.396847,
+      "p95Millis" : 12.381328,
+      "p99Millis" : 13.564394,
+      "throughputQueriesPerSecond" : 112.60611683746058
+    }
+  }, {
+    "scale" : 10000,
+    "round" : 2,
+    "redis" : {
+      "p50Millis" : 0.928076,
+      "p95Millis" : 1.173255,
+      "p99Millis" : 1.586438,
+      "throughputQueriesPerSecond" : 1044.4310613601297
+    },
+    "mysql" : {
+      "p50Millis" : 7.197901,
+      "p95Millis" : 8.850794,
+      "p99Millis" : 10.314571,
+      "throughputQueriesPerSecond" : 134.36892755743554
+    }
+  }, {
+    "scale" : 10000,
+    "round" : 3,
+    "redis" : {
+      "p50Millis" : 0.826617,
+      "p95Millis" : 1.068103,
+      "p99Millis" : 1.369081,
+      "throughputQueriesPerSecond" : 1164.982756321335
+    },
+    "mysql" : {
+      "p50Millis" : 6.824985,
+      "p95Millis" : 8.614645,
+      "p99Millis" : 9.70839,
+      "throughputQueriesPerSecond" : 141.41566660353234
+    }
+  }, {
+    "scale" : 100000,
+    "round" : 1,
+    "redis" : {
+      "p50Millis" : 1.887911,
+      "p95Millis" : 2.941292,
+      "p99Millis" : 3.95583,
+      "throughputQueriesPerSecond" : 513.862785451593
+    },
+    "mysql" : {
+      "p50Millis" : 11.900776,
+      "p95Millis" : 13.777781,
+      "p99Millis" : 17.416959,
+      "throughputQueriesPerSecond" : 82.40924154052713
+    }
+  }, {
+    "scale" : 100000,
+    "round" : 2,
+    "redis" : {
+      "p50Millis" : 1.969173,
+      "p95Millis" : 2.833319,
+      "p99Millis" : 3.315111,
+      "throughputQueriesPerSecond" : 507.233694976806
+    },
+    "mysql" : {
+      "p50Millis" : 11.990608,
+      "p95Millis" : 13.916981,
+      "p99Millis" : 17.452708,
+      "throughputQueriesPerSecond" : 81.69663811495332
+    }
+  }, {
+    "scale" : 100000,
+    "round" : 3,
+    "redis" : {
+      "p50Millis" : 1.987538,
+      "p95Millis" : 2.945329,
+      "p99Millis" : 3.444713,
+      "throughputQueriesPerSecond" : 497.0409998628252
+    },
+    "mysql" : {
+      "p50Millis" : 11.879721,
+      "p95Millis" : 14.114807,
+      "p99Millis" : 17.928468,
+      "throughputQueriesPerSecond" : 81.9959149917217
+    }
+  }, {
+    "scale" : 500000,
+    "round" : 1,
+    "redis" : {
+      "p50Millis" : 14.686591,
+      "p95Millis" : 21.199127,
+      "p99Millis" : 22.819634,
+      "throughputQueriesPerSecond" : 72.56289655183053
+    },
+    "mysql" : {
+      "p50Millis" : 32.454272,
+      "p95Millis" : 33.439905,
+      "p99Millis" : 38.638586,
+      "throughputQueriesPerSecond" : 30.64775151554137
+    }
+  }, {
+    "scale" : 500000,
+    "round" : 2,
+    "redis" : {
+      "p50Millis" : 14.52878,
+      "p95Millis" : 20.555406,
+      "p99Millis" : 22.365285,
+      "throughputQueriesPerSecond" : 73.03968010274318
+    },
+    "mysql" : {
+      "p50Millis" : 32.375329,
+      "p95Millis" : 33.248674,
+      "p99Millis" : 35.100358,
+      "throughputQueriesPerSecond" : 30.770663605654963
+    }
+  }, {
+    "scale" : 500000,
+    "round" : 3,
+    "redis" : {
+      "p50Millis" : 15.102734,
+      "p95Millis" : 21.366679,
+      "p99Millis" : 23.263448,
+      "throughputQueriesPerSecond" : 70.64813105723357
+    },
+    "mysql" : {
+      "p50Millis" : 32.405662,
+      "p95Millis" : 33.725025,
+      "p99Millis" : 39.618583,
+      "throughputQueriesPerSecond" : 30.620142777006595
+    }
+  } ]
+}
