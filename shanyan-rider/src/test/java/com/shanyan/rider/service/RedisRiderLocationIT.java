@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.geo.Point;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -13,8 +14,11 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -77,5 +81,48 @@ class RedisRiderLocationIT {
         redisTemplate.delete("shanyan:rider:online:9001");
 
         assertFalse(service.getNearbyRiders(116.397, 39.908, 1.0).contains("9001"));
+    }
+
+    @Test
+    void expandsCandidatesWhenNearestHundredContainOnlyTenOnlineRiders() {
+        seedRiders(220, id -> id % 10 == 0);
+
+        List<String> expected = IntStream.rangeClosed(1, 20)
+                .mapToObj(index -> String.valueOf(index * 10)).toList();
+        assertEquals(expected, service.getNearbyRiders(116.397, 39.908, 3.0));
+    }
+
+    @Test
+    void expandsMoreThanOnceWhenNearestCandidatesAreAllOffline() {
+        seedRiders(320, id -> id > 300);
+
+        List<String> expected = IntStream.rangeClosed(301, 320)
+                .mapToObj(String::valueOf).toList();
+        assertEquals(expected, service.getNearbyRiders(116.397, 39.908, 3.0));
+    }
+
+    @Test
+    void returnsAvailableRidersWhenRadiusIsExhaustedBeforeTwentyAreFound() {
+        seedRiders(250, id -> id == 1 || id == 250);
+
+        assertEquals(List.of("1", "250"), service.getNearbyRiders(116.397, 39.908, 3.0));
+    }
+
+    @Test
+    void stopsAtExhaustedRadiusWhenExactlyHundredRidersAreOffline() {
+        seedRiders(100, id -> false);
+
+        assertEquals(List.of(), service.getNearbyRiders(116.397, 39.908, 3.0));
+    }
+
+    private void seedRiders(int count, IntPredicate online) {
+        for (int id = 1; id <= count; id++) {
+            redisTemplate.opsForGeo().add("shanyan:rider:location",
+                    new Point(116.397 + id * 0.00005, 39.908), String.valueOf(id));
+            if (online.test(id)) {
+                redisTemplate.opsForValue().set("shanyan:rider:online:" + id,
+                        "1", Duration.ofMinutes(1));
+            }
+        }
     }
 }

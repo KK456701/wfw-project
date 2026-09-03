@@ -16,9 +16,9 @@
 
 ## 3. LBS 骑手调度闭环
 
-基于 Redis GEO、在线心跳和批量状态过滤实现附近骑手检索，通过 CAS 完成骑手抢占与订单绑定；在 50 万骑手、30% 在线的数据集上，查询 P95 由 MySQL 边界框 + Haversine 方案的 33.440ms 降至 21.199ms，降低 36.61%，查询吞吐量由 30.6 QPS 提升至 72.6 QPS。
+基于 Redis GEO、在线心跳和批量状态过滤实现附近骑手检索，通过 CAS 完成骑手抢占与订单绑定。
 
-证据：[`geo-search.json`](benchmark-results/latest/geo-search.json) 与 [`geo-search.md`](benchmark-results/latest/geo-search.md)。每档 100 次预热、1000 次正式查询、共 3 轮，上述数据取三轮中位数。
+指标状态：旧版基准两端连接复用方式不同，撤回 36.61% 的优化结论；等待统一连接复用、校验结果口径后的版本 2 GitHub Runner 报告。未完成重测前不采用旧降幅和 QPS 对比，详见 [`benchmark-methodology.md`](benchmark-methodology.md)。
 
 ## 面试展开口径
 

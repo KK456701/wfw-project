@@ -25,7 +25,7 @@ public class RiderLocationService {
     private static final String RIDER_GEO_KEY = "shanyan:rider:location";
     private static final String RIDER_ONLINE_PREFIX = "shanyan:rider:online:";
     private static final Duration ONLINE_TTL = Duration.ofSeconds(10);
-    private static final int CANDIDATE_LIMIT = 100;
+    private static final int INITIAL_CANDIDATE_LIMIT = 100;
     private static final int RESULT_LIMIT = 20;
 
     /**
@@ -53,7 +53,7 @@ public class RiderLocationService {
      * @param userLng     发件人经度
      * @param userLat     发件人纬度
      * @param distanceKm  搜索半径(公里，例如3公里)
-     * @return 附近空闲骑手的 ID 列表
+     * @return 按距离排序的附近在线骑手 ID，是否空闲由后续数据库 CAS 判断
      */
     public List<String> getNearbyRiders(double userLng, double userLat, double distanceKm) {
         log.debug("派单系统开始扫描发件人 [{}, {}] 周边 {} 公里内的空闲骑手...", userLng, userLat, distanceKm);
@@ -62,18 +62,20 @@ public class RiderLocationService {
         Circle circle = new Circle(new Point(userLng, userLat), 
                 new Distance(distanceKm, RedisGeoCommands.DistanceUnit.KILOMETERS));
 
-        // 附带参数：返回时包括骑手距发件人多远，并且按距离由近到远(Ascending)排列
-        RedisGeoCommands.GeoRadiusCommandArgs args = RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
-                .includeDistance()
-                .sortAscending()
-                .limit(CANDIDATE_LIMIT);
+        int candidateLimit = INITIAL_CANDIDATE_LIMIT;
+        while (true) {
+            RedisGeoCommands.GeoRadiusCommandArgs args = RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
+                    .includeDistance()
+                    .sortAscending()
+                    .limit(candidateLimit);
+            GeoResults<RedisGeoCommands.GeoLocation<String>> results =
+                    stringRedisTemplate.opsForGeo().radius(RIDER_GEO_KEY, circle, args);
 
-        // 底层执行 Redis 命令: GEORADIUS shanyan:rider:location <lng> <lat> 3 km WITHDIST ASC
-        GeoResults<RedisGeoCommands.GeoLocation<String>> results = 
-                stringRedisTemplate.opsForGeo().radius(RIDER_GEO_KEY, circle, args);
-
-        List<String> nearbyRiders = new ArrayList<>();
-        if (results != null && !results.getContent().isEmpty()) {
+            List<String> nearbyRiders = new ArrayList<>();
+            if (results == null || results.getContent().isEmpty()) {
+                log.warn("客户当前周边 {} km 内暂无在线的骑手", distanceKm);
+                return nearbyRiders;
+            }
             List<GeoResult<RedisGeoCommands.GeoLocation<String>>> candidates = results.getContent();
             List<String> heartbeatKeys = candidates.stream()
                     .map(result -> RIDER_ONLINE_PREFIX + result.getContent().getName())
@@ -89,13 +91,16 @@ public class RiderLocationService {
                 log.debug(">> 匹配成功: 骑手ID [{}], 距离发件人直线距离仅为 {} km", riderId, String.format("%.2f", dist));
                 nearbyRiders.add(riderId);
                 if (nearbyRiders.size() == RESULT_LIMIT) {
-                    break;
+                    return nearbyRiders;
                 }
             }
-        } else {
-            log.warn("非常抱歉，客户当前周边 {} km 内暂无在线的骑手！", distanceKm);
+
+            if (candidates.size() < candidateLimit || candidateLimit == Integer.MAX_VALUE) {
+                return nearbyRiders;
+            }
+            // 在线骑手不足时扩大候选数量，不扩大业务搜索半径。
+            // 每轮重新过滤有序候选，避免重复 ID，也不沿用已过期的心跳结果。
+            candidateLimit = (int) Math.min((long) candidateLimit * 2, Integer.MAX_VALUE);
         }
-        
-        return nearbyRiders;
     }
 }

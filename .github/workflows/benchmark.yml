@@ -34,6 +34,9 @@ jobs:
           lscpu >> benchmark-environment/runner.txt
           free -h >> benchmark-environment/runner.txt
           java -version 2>> benchmark-environment/runner.txt
+          git rev-parse HEAD >> benchmark-environment/runner.txt
+          echo "Run URL: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> benchmark-environment/runner.txt
+          date --iso-8601=seconds >> benchmark-environment/runner.txt
 
       - name: Run fault and performance benchmarks
         run: mvn --batch-mode --no-transfer-progress -Pbenchmark -DskipUnitTests=true verify
